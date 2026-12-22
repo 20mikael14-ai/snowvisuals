@@ -4,9 +4,12 @@
 const GITHUB_USER = "20mikael14-ai";
 const GITHUB_REPO = "snowvisuals";
 
+// Кнопка "Скачать" ведет на файл лаунчера: exe, msi или zip из последнего релиза.
+const LAUNCHER_FILE = /\.(exe|msi|zip)$/i;
+
 // Если GitHub недоступен, показываем это:
 const FALLBACK = {
-  version: "v1.6.1",
+  version: "v0.1.0",
   url: `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/releases/latest`,
 };
 
@@ -73,6 +76,7 @@ const FEATURES = {
     ["Discord-статус", "«Играет в Snow Visuals» в твоем Discord."],
     ["Главное меню", "Снег, новые кнопки и экраны загрузки в стиле мода."],
     ["Встроенный Sodium", "Высокий FPS без отдельной установки."],
+    ["Чаты", "Личные сообщения и группы, общие с лаунчером."],
   ],
 };
 
@@ -180,18 +184,18 @@ async function loadRelease(useCache) {
     if (!res.ok) throw new Error(res.status);
     const releases = await res.json();
 
-    // Счетчик: сумма скачиваний .jar файлов во всех версиях
+    // Счетчик: сумма скачиваний файлов лаунчера во всех версиях
     let downloads = 0;
     releases.forEach((r) => r.assets.forEach((a) => {
-      if (a.name.endsWith(".jar")) downloads += a.download_count;
+      if (LAUNCHER_FILE.test(a.name)) downloads += a.download_count;
     }));
 
-    const latest = releases.find((r) => !r.draft && !r.prerelease);
-    const jar = latest && latest.assets.find((a) => a.name.endsWith(".jar"));
+    const latest = releases.find((r) => !r.draft && !r.prerelease) || null;
+    const asset = latest && latest.assets.find((a) => LAUNCHER_FILE.test(a.name));
     const info = {
       version: latest ? latest.tag_name : FALLBACK.version,
-      url: jar ? jar.browser_download_url : FALLBACK.url,
-      size: jar ? jar.size : null,
+      url: asset ? asset.browser_download_url : FALLBACK.url,
+      size: asset ? asset.size : null,
       date: latest ? latest.published_at : null,
       downloads,
     };
@@ -243,7 +247,7 @@ document.addEventListener("visibilitychange", () => {
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.round(Math.min(160, (w * h) / 11000));
+    const count = Math.round(Math.min(120, (w * h) / 14000));
     flakes = Array.from({ length: count }, () => newFlake(true));
   }
 
@@ -256,13 +260,13 @@ document.addEventListener("visibilitychange", () => {
       speed: 18 + size * 10 + Math.random() * 14,
       drift: 6 + Math.random() * 14,
       phase: Math.random() * Math.PI * 2,
-      alpha: 0.25 + size * 0.1,
+      alpha: 0.2 + size * 0.08,
     };
   }
 
   // Крупные снежинки рисуем пиксельным крестиком, как в моде
   function drawFlake(f, x) {
-    ctx.fillStyle = `rgba(255,255,255,${f.alpha})`;
+    ctx.fillStyle = `rgba(232,234,237,${f.alpha})`;
     if (f.size < 5) {
       ctx.fillRect(x, f.y, f.size, f.size);
       return;
